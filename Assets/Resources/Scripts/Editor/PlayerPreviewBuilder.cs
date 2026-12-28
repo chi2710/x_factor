@@ -8,7 +8,7 @@ using UnityEngine.UI;
 // Tools > Menu UI > Build Player Preview: ảnh nhân vật (artwork Asset 255@2x) ở giữa tab Trang bị, đứng trên bệ của VFX vfx_menu_Ring.
 // Canvas là Screen Space - Overlay nên particle không vẽ trực tiếp lên UI được:
 // - "MenuVFXStage" (ngoài Canvas, ở xa map): camera riêng chỉ chụp layer MenuVFX vào RenderTexture.
-// - "PlayerPreview" (trong EquipmentTab): RawImage hiện RenderTexture (shader UI/Additive), ảnh nhân vật đè lên trên.
+// - "PlayerPreview" (trong EquipmentTab): RawImage "VFX" hiện RenderTexture (shader UI/Additive), ảnh nhân vật đè lên trên, rồi "VFXFront" phủ mờ lên nhân vật.
 // Chạy lại sẽ xóa và dựng lại hai object này (không đụng EquipView).
 // Toạ độ theo canvas tham chiếu 3840x2160, tính từ tâm của EquipmentTab.
 public static class PlayerPreviewBuilder
@@ -24,16 +24,19 @@ public static class PlayerPreviewBuilder
     // Sân khấu đặt xa map để camera game không bao giờ thấy (dù đã loại layer khỏi camera game).
     private static readonly Vector3 StagePosition = new Vector3(0, -1000, 0);
     // Camera VFX: nhìn thẳng như camera game; bệ của vòng nằm ở ~1/4 dưới khung hình, cột sáng phía trên.
-    private const float CameraSize = 7f;
-    private const float CameraY = 3.6f;
+    private const float CameraSize = 7.5f;
+    private const float CameraY = 3.857f;
     private const int TextureSize = 1024;
 
     // Chân nhân vật (pivot đáy của ảnh), cao theo kích thước gốc của sprite (612x1488).
     private static readonly Vector2 FeetPosition = new Vector2(0, -678);
     private const float PlayerHeight = 1488f;
-    // RawImage: tâm bệ trong RenderTexture ở ~25% từ đáy, rộng ~49% khung -> bệ rộng ~1000px, tâm ở y ≈ -650.
+    // RawImage: tâm bệ trong RenderTexture ở ~25% từ đáy, rộng ~50% khung -> bệ rộng ~1020px, tâm ở y ≈ -650.
     private static readonly Vector2 VfxPosition = new Vector2(0, -134);
     private const float VfxSize = 2048f;
+    // Lớp VFX thứ hai đè lên nhân vật, để luồng sáng và vòng phủ màu lên người như demo.
+    private const string FrontName = "VFXFront";
+    private const float FrontAlpha = 0.35f;
 
     [MenuItem("Tools/Menu UI/Build Player Preview")]
     public static void Build()
@@ -95,6 +98,8 @@ public static class PlayerPreviewBuilder
         foreach (var t in vfx.GetComponentsInChildren<Transform>(true))
             t.gameObject.layer = layer;
 
+        TuneVfx(vfx);
+
         // Tắt sẵn; MenuVFXView bật khi tab Trang bị hiện.
         stage.SetActive(false);
 
@@ -137,9 +142,50 @@ public static class PlayerPreviewBuilder
         image.preserveAspect = true;
         image.raycastTarget = false;
 
+        AddFrontLayer(root);
+
         EditorSceneManager.MarkSceneDirty(tab.gameObject.scene);
         Selection.activeGameObject = root.gameObject;
         Debug.Log($"[PlayerPreviewBuilder] Đã dựng {RootName} và {StageName} (layer {LayerName} = {layer}).");
+    }
+
+    // Chỉnh instance của VFX cho giống demo, không sửa prefab và material của họa sĩ.
+    public static void TuneVfx(GameObject vfx)
+    {
+        foreach (var ps in vfx.GetComponentsInChildren<ParticleSystem>(true))
+        {
+            // Mặc định 0.5: hạt không được lớn hơn nửa khung camera, làm bệ, vòng và luồng sáng bị ép về cùng bề rộng.
+            var renderer = ps.GetComponent<ParticleSystemRenderer>();
+            renderer.maxParticleSize = 5f;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(renderer);
+
+            // Shader particle nhân đôi độ sáng: hạ màu để giữ đúng tông tím/xanh của texture, không cháy thành hồng.
+            var main = ps.main;
+            switch (ps.name)
+            {
+                case "vfx_menu_Ring": main.startColor = new Color(0.32f, 0.32f, 0.42f); break; // bệ
+                case "background": main.startColor = new Color(0.5f, 0.5f, 0.55f); break; // luồng sáng
+                case "ring (3)": main.startColor = new Color(0.68f, 0.6f, 0.8f); break; // hai vòng to
+                case "Particle System (2)": // vòng mảnh bay lên
+                    main.startColor = new Color(0.5f, 0.45f, 0.6f);
+                    // Prefab đặt vòng này ở z = -27, sau lưng camera nên không hiện: đưa về cùng mặt phẳng với bệ.
+                    var position = ps.transform.localPosition;
+                    position.y = 0f;
+                    ps.transform.localPosition = position;
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(ps.transform);
+                    break;
+            }
+            PrefabUtility.RecordPrefabInstancePropertyModifications(ps);
+        }
+    }
+
+    public static void AddFrontLayer(Transform root)
+    {
+        var front = Object.Instantiate(root.Find("VFX").gameObject, root);
+        front.name = FrontName;
+        front.transform.SetAsLastSibling();
+        front.GetComponent<RawImage>().color = new Color(1f, 1f, 1f, FrontAlpha);
+        Undo.RegisterCreatedObjectUndo(front, "Build Player Preview");
     }
 
     // Trả về chỉ số layer; tạo ở ô trống đầu tiên (từ 8) nếu chưa có.

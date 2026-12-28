@@ -3,6 +3,28 @@
 Mỗi phiên thêm một mục mới ở **đầu** danh sách. Bối cảnh chi tiết và các quyết định đã chốt nằm trong `session-handoff.md`.
 
 ## 2026-12-25
+- Build lại 22:46 (0 lỗi) gồm effect tab Trang bị và nền popup tối hơn. File nén mới: `Builds/Sample_2D_Windows_2026-12-25_v2.zip`; bản không có `_v2` là bản cũ.
+- Popup nhặt vật phẩm: nền tối hơn theo yêu cầu của bên thiết kế, lớp đen của `ItemPopup/Panel` 0,35 → 0,7 (đo theo ảnh mẫu `UI UX-08.png`), lớp xanh đỏ `PICKUP/Asset 261@2x` vẫn phủ bên trên. Đã lưu scene, thử Play mode 2 món liên tiếp, console 0 lỗi. Chưa build lại.
+- Effect tab Trang bị chỉnh giống ảnh demo (user gửi). Thử trong Play mode, console 0 lỗi, user chưa xác nhận, chưa build lại.
+  - Nguyên nhân lệch: `maxParticleSize` 0.5 ép bệ, vòng, luồng sáng về cùng bề rộng; vòng mảnh `Particle System (2)` nằm sau lưng camera (z -27); shader particle nhân đôi độ sáng làm màu cháy thành hồng.
+  - Sửa trên instance trong scene (không sửa prefab, material của họa sĩ), camera VFX size 7.5 / y 3.857, thêm `PlayerPreview/VFXFront` (alpha 0.35) phủ màu lên nhân vật. `PlayerPreviewBuilder` cập nhật khớp (`TuneVfx`, `AddFrontLayer`).
+  - Cỡ và vị trí nhân vật giữ nguyên (demo nhỏ hơn khoảng 20%).
+- Build lại lúc 21:22 (0 lỗi) và chơi thử trên bản build bằng bàn phím: thoại NPC, chạy, nhảy, lướt, chém, rơi vực, chết và hồi sinh, hạ 1 Enemy (có vàng/EXP), 4 tab menu, Cài đặt. Log không có exception. Chưa thử trên bản build: tay cầm, nhặt đồ, hạ Enemy thứ hai.
+  - File nén: `Builds/Sample_2D_Windows_2026-12-25.zip` (230 MB, đã bỏ thư mục `_DoNotShip`). User tự kéo lên Drive vì công cụ tải lên giới hạn 10 MB.
+  - Chưa sửa: mở Cài đặt thì game không dừng, Enemy vẫn đánh chết Player.
+  - UniKey (Telex) bật thì bấm D-D, A-A, E-E lần thứ hai bị mất phím. Suy ra từ triệu chứng (mũi tên và Q không bị), chưa thử tắt UniKey. Không phải lỗi code.
+- Sửa 3 lỗi tìm thấy trong đợt kiểm tra bên dưới (user yêu cầu), build Windows lại, 0 lỗi. Biên dịch 0 lỗi, 15 warning. Thử bằng script trong Play mode, user chưa xác nhận.
+  - Enemy trượt trên cầu thang: `Facing2D.MoveX` khóa trục X khi đứng yên trên dốc (dò dốc ở giữa và hai mép collider). `GroundAhead` cộng độ hạ của dốc khi đi xuống, vì trước đây Enemy xuống được cầu thang chỉ nhờ trượt. Ở chân cầu thang: 5 đòn trúng 5 (trước: 5 trúng 1).
+  - Enemy đánh tiếp khi Player đang chết: thêm `Player.IsDead`; `EnemyAttack.IsInReach` và `EnemyShooter.CanShoot` trả về false.
+  - Nút lướt: Dash đổi từ `<XInputController>/buttonEast` sang `<Gamepad>/buttonEast` (mọi tay cầm). Ảnh bảng Điều khiển `SETTING/Asset 182.png` sửa chữ: B = Lướt, bỏ chữ Lướt ở LB/RB. Thiết kế xuất lại ảnh thì phải giữ thay đổi này.
+  - Còn lại: Enemy trên sàn cao không tự đi xuống cầu thang (coi mép là vực, như trước).
+- Kiểm tra tổng thể Scene01 bằng script trong Play mode (user yêu cầu), không sửa code; build Windows lại lúc 20:56, 0 lỗi, mở lên được. User chưa xác nhận.
+  - Đạt: đủ khung mọi clip của Player, Enemy, SmallEnemy; Attack 1/2/3 trúng 1/2/3 lần; quái đuổi, đánh, bắn đạn, chết, thưởng; Player chết và hồi sinh; camera, hai vực, hai vật phẩm; HUD, 4 tab menu, Settings, thoại, popup.
+  - Lỗi: Enemy đứng trên cầu thang bị trượt 3,85 đơn vị/giây (collider ma sát 0), nên đánh hụt khi Player đứng trên cầu thang.
+  - Lỗi: Enemy vẫn đánh tiếp khi Player đang diễn anim chết.
+  - Lệch: Settings > Điều khiển ghi Lướt = LB/RB/LT/RT, B = Kĩ năng; thực tế Dash là B và chỉ gán cho tay cầm Xbox (`<XInputController>/buttonEast`).
+  - Chưa có nội dung: Settings Hiển thị, Đồ họa, Ngôn ngữ; công tắc Nhạc nền, Âm lượng môi trường chưa có âm thanh nào dùng.
+  - SmallEnemy đang tắt trong scene. Bật nó ở Scene01 thì `LightCollider2D` tạo Lighting Manager 2D, màn hình tối đen và console có 1 lỗi.
 - Cập nhật `Player_Death` theo tab "8 anim" của Google Sheet (user yêu cầu). File ở cột SPRITE trùng từng byte với 4 sheet trong dự án, nên không thay ảnh:
   - PPU 4 sheet 512 → 191,7 (sheet là bản thu nhỏ 749/2000 của khung gốc), nhân vật hết bị teo khi chết: cao 3,20, đứng yên 3,26.
   - Nhịp theo note: 24 fps, mỗi khung 2 nhịp, khung 2 giữ 3 nhịp, đứng ở khung 28; clip 2,42 s. Sửa trong `PlayerDeathAnimBuilder` rồi chạy builder.

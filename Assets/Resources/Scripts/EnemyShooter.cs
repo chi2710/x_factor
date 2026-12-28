@@ -15,10 +15,12 @@ public class EnemyShooter : MonoBehaviour
     public float NextShootTime { get; set; }
     public bool Ready => Time.time >= NextShootTime;
 
-    // target nằm trong tầm bắn và đường đạn tới đó không bị chắn.
+    // target nằm trong tầm bắn và đường đạn tới đó không bị chắn. Player đang chết thì không bắn.
     public bool CanShoot(GameObject target)
     {
         if (projectilePrefab == null)
+            return false;
+        if (target.TryGetComponent(out Player player) && player.IsDead)
             return false;
         foreach (var col in Physics2D.OverlapBoxAll(transform.position, range, 0f))
         {

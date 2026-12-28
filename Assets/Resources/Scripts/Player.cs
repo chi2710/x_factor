@@ -155,6 +155,9 @@ public class Player : MonoBehaviour
     public bool IsMenuOpen => (menu != null && menu.IsOpen) || (settings != null && settings.IsOpen)
         || (pickupPopup != null && pickupPopup.IsOpen);
 
+    // Đang diễn anim chết, chưa hồi sinh; enemy (EnemyAttack, EnemyShooter) ngừng ra đòn.
+    public bool IsDead => isDead;
+
     // Chỉ nói chuyện với NPC khi đang đứng trên đất và không làm động tác nào khác.
     public bool CanTalk => !isDead && isGrounded && hurtTimer <= 0f && !isAttacking && !isDashing;
 

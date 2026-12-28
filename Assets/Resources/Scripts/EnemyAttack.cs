@@ -32,9 +32,11 @@ public class EnemyAttack : MonoBehaviour
         }
     }
 
-    // target có collider nào nằm trong vùng đánh không.
+    // target có collider nào nằm trong vùng đánh không. Player đang chết thì không tính, để enemy không đánh tiếp.
     public bool IsInReach(GameObject target)
     {
+        if (target.TryGetComponent(out Player player) && player.IsDead)
+            return false;
         foreach (var col in Physics2D.OverlapBoxAll(transform.TransformPoint(hitboxOffset), hitboxSize, 0f))
         {
             if (col.transform.IsChildOf(target.transform))
